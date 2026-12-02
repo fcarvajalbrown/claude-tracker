@@ -345,6 +345,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rescan", action="store_true", help="ignore the cached drive scan")
     parser.add_argument("--list", action="store_true", help="print every path with its status")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     started = time.monotonic()
     projects, complete = detect(rescan=args.rescan)
     if args.list:
