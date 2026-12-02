@@ -62,3 +62,13 @@
 - Sources: bford.info/cachedir, docs.rs cachedir and uv-fs, internals.rust-lang.org CACHEDIR.TAG
   pre-RFC, restic and Borg docs, Linguist `vendor.yml` (Debian 7.27.0 mirror), go.dev Go Modules
   wiki, devcap-core and kondo-lib sources, alefragnani/vscode-project-manager.
+
+## Detection run with package-cache rule
+
+- Full rescan, 92 s: 344 merged paths, 146 visible and 198 hidden (114 missing, 45 temp, 37
+  package-cache, 1 drive root, 1 home). The Go module cache, editor extension, `.bun`, `.cargo`,
+  `AppData` and `vendor` entries are all hidden.
+- 81 visible paths still come from the scan alone; the largest groups are Desktop folders and a
+  backup mirror of CLAUDE.md files, which no ADR 0006 rule matches.
+- A scan run while pytest is running picks up test fixtures; pytest now writes them to
+  `.pytest-tmp` in the repo and deletes it at session end.

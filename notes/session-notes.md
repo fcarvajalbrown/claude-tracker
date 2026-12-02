@@ -2,11 +2,12 @@
 
 ## Current state
 
-- Item 1, detection, Done. Next: item 2, progress scoring (ADR 0003).
+- Items 1 and 6, detection with `package-cache` hidden reason, Done. Next: item 2, progress scoring
+  (ADR 0003).
 - Drive scan cache lives at `%LOCALAPPDATA%\claude-tracker\drive-scan.json`; `--rescan` rebuilds it.
 
 ## Open flags
 
-- Package caches and vendor copies show as visible scan-only projects; needs a filter decision.
+- Backup mirrors of CLAUDE.md files show as visible scan-only projects; no rule matches them.
 - LICENSE for the public repo undecided (item 5).
 - Desktop build hook not built yet (item 4).

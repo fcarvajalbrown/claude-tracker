@@ -10,3 +10,5 @@ Finished items move here from `ROADMAP.md`.
 
 - Item 1, detection: `src/claude_tracker/detection.py` merges `~/.claude.json`, session `cwd` and a
   cached, resumable drive scan, with hidden reasons; pytest suite on synthetic fixtures.
+- Item 6, `package-cache` hidden reason: folder-name list, `CACHEDIR.TAG` and Go `@v` naming
+  (ADR 0006).
