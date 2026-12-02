@@ -45,3 +45,20 @@
   module cache, editor extension folders (`.vscode-oss`), `.bun`, `.cargo`, `AppData` and `vendor`
   folders, plus backup mirrors of CLAUDE.md files. ADR 0004 has no rule for these yet.
 - `\\wsl.localhost` paths show as visible while the distro is running.
+
+## Telling package caches from projects
+
+- No standard algorithm exists. Project finders use fixed folder-name lists: devcap-core `SKIP_DIRS`
+  (`node_modules`, `vendor`, `target`, `dist`), the VS Code Project Manager `ignoredFolders` setting,
+  kondo per-ecosystem artifact lists, and GitHub Linguist `vendor.yml` regexes such as
+  `(^|/)node_modules/`, `(^|/)cache/`, `(^|/)dist/`.
+- The one written standard is the Cache Directory Tagging Specification (`CACHEDIR.TAG`, Bryan Ford):
+  a regular file whose first 43 bytes are `Signature: 8a477f597d28d172789f06886806bc55`, placed in the
+  topmost cache folder and covering its whole subtree. uv, pipx, Borg and Gradle 8.1+ write it, Cargo
+  writes it in `target/`; restic, Borg and GNU tar skip tagged folders with `--exclude-caches`. No
+  source confirmed npm, pip or the Go module cache writing it.
+- The Go module cache (`GOMODCACHE`, default `GOPATH/pkg/mod`) names every module folder
+  `<path>@<version>` and makes it read-only, so a path component holding `@v` marks it.
+- Sources: bford.info/cachedir, docs.rs cachedir and uv-fs, internals.rust-lang.org CACHEDIR.TAG
+  pre-RFC, restic and Borg docs, Linguist `vendor.yml` (Debian 7.27.0 mirror), go.dev Go Modules
+  wiki, devcap-core and kondo-lib sources, alefragnani/vscode-project-manager.
