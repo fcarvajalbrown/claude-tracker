@@ -72,3 +72,25 @@
   backup mirror of CLAUDE.md files, which no ADR 0006 rule matches.
 - A scan run while pytest is running picks up test fixtures; pytest now writes them to
   `.pytest-tmp` in the repo and deletes it at session end.
+
+## Scoring ROADMAP items across levels
+
+- No standard says how to score a markdown roadmap. Project tools agree on one rule: progress is
+  entered on leaf items only and summary rows are derived from them, never added to them. Oracle
+  physical percent complete uses lowest-level tasks; Clarity makes summary percent read-only;
+  Redmine first averaged leaf issues, then moved to direct children in 2015 (issue 20995); Portfolio
+  for Jira ignores children once a parent is done.
+- Weights by estimate or duration (Redmine 23511, Smartsheet, MS Project) need data ROADMAP files do
+  not carry; unweighted done over total is the markdown baseline (GitHub task lists, Obsidian
+  Checklist Progress, Project Milestone GPT Tracker, GSD "plans complete" fraction).
+- Checkboxes are matched by regex: deciduous uses `^-\s+\[([ xX])\]\s+(.+)$`; Task Cascade ignores
+  malformed boxes such as `- []` and `- [xyz]`; Hexfield Deck adds a third, in-progress box state.
+- Status words are matched against a closed alias list after lowercasing and dropping hyphens and
+  underscores (pmat roadmap schema): completed = done, finished, closed; inprogress = wip, active,
+  started, working; planned = todo, open, pending, new; blocked = stuck, waiting, on-hold; cancelled =
+  canceled, dropped, wontfix. ai-engineering-from-scratch maps status glyphs the same way.
+- Sources: docs.oracle.com physical percent complete, knowledge.broadcom.com article 125361,
+  redmine.org issues 20995, 23511, 37151, confluence.atlassian.com Portfolio "Tracking progress and
+  status", docs.rs pmat roadmap-schema.md and deciduous roadmap.rs, community.obsidian.md plugin
+  pages (flow-tick, goal-todo, checklist-progress, task-cascade), mintlify GSD roadmap-md reference,
+  github.com/jimblom/Hexfield-Deck.
