@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import cProfile
+import pstats
 import sys
 import time
 from pathlib import Path
@@ -13,6 +15,8 @@ from claude_tracker.gui import TrackerApp
 from claude_tracker.model import MODE_LABELS
 
 LOAD_TIMEOUT_SECONDS = 120
+PROFILE_LINES = 25
+PROFILER: cProfile.Profile | None = None
 
 
 def pump(app: TrackerApp, seconds: float = 0.05) -> None:
@@ -23,8 +27,12 @@ def pump(app: TrackerApp, seconds: float = 0.05) -> None:
 
 def timed(label: str, app: TrackerApp, action) -> None:
     start = time.perf_counter()
+    if PROFILER is not None:
+        PROFILER.enable()
     action()
     app.update()
+    if PROFILER is not None:
+        PROFILER.disable()
     elapsed = time.perf_counter() - start
     print(f"{elapsed:6.2f}s  {label}: {app.status.cget('text')}, rows shown {len(app.shown)}")
 
@@ -59,6 +67,9 @@ def run() -> int:
     timed("search cleared", app, lambda: (app.search.delete(0, "end"), app.refresh_list()))
     timed("show hidden on", app, lambda: toggle(app.hidden_switch))
     timed("show hidden off", app, lambda: toggle(app.hidden_switch))
+    timed("scroll to middle", app, lambda: app.on_scrollbar("moveto", "0.5"))
+    timed("scroll one page", app, lambda: app.on_scrollbar("scroll", "1", "pages"))
+    timed("scroll to top", app, lambda: app.on_scrollbar("moveto", "0"))
     first = app.shown[0]
     timed(f"select {first}", app, lambda: app.select(first))
     detail = app.sheet.get_sheet_data()
@@ -71,11 +82,18 @@ def run() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    argparse.ArgumentParser(
+    global PROFILER
+    parser = argparse.ArgumentParser(
         description="Open the tracker window, drive every control once, print timings, close it."
-    ).parse_args(argv)
+    )
+    parser.add_argument("--profile", action="store_true", help="print a cProfile of the control steps")
+    args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    return run()
+    PROFILER = cProfile.Profile() if args.profile else None
+    result = run()
+    if PROFILER is not None:
+        pstats.Stats(PROFILER, stream=sys.stdout).sort_stats("cumulative").print_stats(PROFILE_LINES)
+    return result
 
 
 if __name__ == "__main__":
