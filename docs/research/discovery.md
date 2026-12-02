@@ -32,3 +32,16 @@
 
 - `git diff-tree --no-commit-id --name-only -r HEAD` lists files in the last commit, including the
   first commit, so a post-commit hook can rebuild only when `CHANGELOG.md` is among them.
+
+## First detection run
+
+- Development machine, three fixed drives: 314 merged paths, 183 visible and 131 hidden (114
+  missing, 15 temp, 1 drive root, 1 home). By source: 180 from `~/.claude.json` (207 keys before
+  case and slash merging), 87 from session `cwd`, 186 from the drive scan.
+- Full drive scan took 203 s; a cached rerun takes 0.2 s.
+- Session files total 9.9 GB, so only the first 200 lines of each top-level `.jsonl` are searched
+  for `cwd`; subagent `.jsonl` files one level deeper are skipped.
+- Of 118 visible paths found only by the scan, a share are third-party copies, not projects: the Go
+  module cache, editor extension folders (`.vscode-oss`), `.bun`, `.cargo`, `AppData` and `vendor`
+  folders, plus backup mirrors of CLAUDE.md files. ADR 0004 has no rule for these yet.
+- `\\wsl.localhost` paths show as visible while the distro is running.
