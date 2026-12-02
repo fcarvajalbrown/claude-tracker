@@ -94,3 +94,14 @@
   status", docs.rs pmat roadmap-schema.md and deciduous roadmap.rs, community.obsidian.md plugin
   pages (flow-tick, goal-todo, checklist-progress, task-cascade), mintlify GSD roadmap-md reference,
   github.com/jimblom/Hexfield-Deck.
+
+## First progress run
+
+- Development machine, fallback mode: 146 visible projects, 75 scored (60 from `ROADMAP.md`, 6
+  `CHANGELOG.md`, 5 `package.json`, 4 `pyproject.toml`) and 71 unknown, most of them Desktop
+  folders and backup mirrors with no ROADMAP and no version file.
+- Counting every top-level history bullet as one done item lets a long history outweigh the open
+  items: one project reads 98% from 116 history bullets against 6 open table rows. History files
+  that log details as bullets, not one bullet per finished item, push the number up.
+- Tables whose status column is not headed `Status` (for example `| 1.1.0 | Done |` under another
+  header) are not read, so those projects fall back to their version.
