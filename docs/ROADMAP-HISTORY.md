@@ -12,3 +12,7 @@ Finished items move here from `ROADMAP.md`.
   cached, resumable drive scan, with hidden reasons; pytest suite on synthetic fixtures.
 - Item 6, `package-cache` hidden reason: folder-name list, `CACHEDIR.TAG` and Go `@v` naming
   (ADR 0006).
+- Item 2, progress scoring: `src/claude_tracker/progress.py` with fallback, ROADMAP-only and
+  version-only modes over ROADMAP leaf items (checkboxes, `Status` table column, `Status:` lines
+  only when neither exists), top-level `ROADMAP-HISTORY.md` items as done, version 0.x.y as
+  minor/10 + patch/100 capped at 99%, and git activity beside the number; 51 tests.
