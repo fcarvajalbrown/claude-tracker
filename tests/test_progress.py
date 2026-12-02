@@ -299,3 +299,13 @@ def test_activity_is_separate_from_ratio(tmp_path: Path):
     result = score(str(tmp_path))
     assert result.ratio == 0.0
     assert result.activity.recent_commits == 1
+
+
+def test_with_mode_matches_fresh_score(tmp_path: Path):
+    write(tmp_path, "ROADMAP.md", "- [x] a\n- [ ] b\n")
+    write(tmp_path, "pyproject.toml", '[project]\nversion = "0.3.0"\n')
+    base = score(str(tmp_path), Mode.FALLBACK, with_activity=False)
+    for mode in Mode:
+        switched = progress.with_mode(base, mode)
+        fresh = score(str(tmp_path), mode, with_activity=False)
+        assert (switched.mode, switched.ratio, switched.source) == (fresh.mode, fresh.ratio, fresh.source)

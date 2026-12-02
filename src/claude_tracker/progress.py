@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 
@@ -362,16 +362,26 @@ def git_activity(project: Path, days: int = ACTIVITY_DAYS) -> GitActivity | None
     return GitActivity(last_commit=float(last), recent_commits=recent)
 
 
+def resolve(
+    roadmap: RoadmapScore | None, version: VersionScore | None, mode: Mode
+) -> tuple[float | None, str]:
+    if mode in (Mode.FALLBACK, Mode.ROADMAP) and roadmap is not None and roadmap.ratio is not None:
+        return roadmap.ratio, roadmap.file
+    if mode in (Mode.FALLBACK, Mode.VERSION) and version is not None:
+        return version.ratio, version.file
+    return None, "unknown"
+
+
+def with_mode(progress: Progress, mode: Mode) -> Progress:
+    ratio, source = resolve(progress.roadmap, progress.version, mode)
+    return replace(progress, mode=mode, ratio=ratio, source=source)
+
+
 def score(path: str, mode: Mode = Mode.FALLBACK, with_activity: bool = True) -> Progress:
     project = Path(path)
     roadmap = score_roadmap(project)
     version = score_version(project)
-    ratio = None
-    source = "unknown"
-    if mode in (Mode.FALLBACK, Mode.ROADMAP) and roadmap is not None and roadmap.ratio is not None:
-        ratio, source = roadmap.ratio, roadmap.file
-    elif mode in (Mode.FALLBACK, Mode.VERSION) and version is not None:
-        ratio, source = version.ratio, version.file
+    ratio, source = resolve(roadmap, version, mode)
     return Progress(
         path=path,
         mode=mode,
