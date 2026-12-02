@@ -31,14 +31,33 @@ MUTED = ("gray40", "gray65")
 SELECTED = ("gray80", "gray25")
 UNSELECTED = "transparent"
 DETAIL_HEADERS = ["Field", "Value"]
+ROW_HEIGHT = 56
+ROW_PAD = 2
+ROW_PITCH = ROW_HEIGHT + 2 * ROW_PAD
+WHEEL_NOTCH = 120
+WHEEL_ROWS = 2
 
 
 @dataclass
-class RowWidgets:
+class Slot:
     frame: ctk.CTkFrame
+    title: ctk.CTkLabel
+    path: ctk.CTkLabel
     bar: ctk.CTkProgressBar
     percent: ctk.CTkLabel
     activity: ctk.CTkLabel
+    state: tuple | None = None
+
+
+def row_name(row: Row) -> str:
+    return PureWindowsPath(row.path).name or row.path
+
+
+def row_activity(row: Row) -> str:
+    activity = format_activity(row.progress.activity)
+    if row.project.hidden:
+        activity = f"hidden: {row.project.hidden_reason}, {activity}"
+    return f"{row.progress.source}, {activity}"
 
 
 class TrackerApp(ctk.CTk):
@@ -48,14 +67,18 @@ class TrackerApp(ctk.CTk):
         self.geometry("1280x760")
         self.minsize(900, 500)
         self.rows: list[Row] = []
-        self.widgets: dict[str, RowWidgets] = {}
+        self.shown_rows: list[Row] = []
         self.shown: list[str] = []
+        self.slots: list[Slot] = []
+        self.capacity = 0
+        self.top = 0
         self.selected: str | None = None
         self.mode = Mode.FALLBACK
         self.results: queue.Queue = queue.Queue()
         self.search_job: str | None = None
         self._build_top_bar()
         self._build_body()
+        self.bind_all("<MouseWheel>", self.on_wheel)
         self.load(rescan=False)
 
     def _build_top_bar(self) -> None:
@@ -93,9 +116,16 @@ class TrackerApp(ctk.CTk):
         body.grid_columnconfigure(0, weight=3, uniform="body")
         body.grid_columnconfigure(1, weight=2, uniform="body")
         body.grid_rowconfigure(0, weight=1)
-        self.list_frame = ctk.CTkScrollableFrame(body)
-        self.list_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
-        self.list_frame.grid_columnconfigure(0, weight=1)
+        self.list_area = ctk.CTkFrame(body)
+        self.list_area.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        self.list_area.grid_columnconfigure(0, weight=1)
+        self.list_area.grid_rowconfigure(0, weight=1)
+        self.slot_area = ctk.CTkFrame(self.list_area, fg_color="transparent")
+        self.slot_area.grid(row=0, column=0, sticky="nsew", padx=(6, 0), pady=6)
+        self.slot_area.grid_columnconfigure(0, weight=1)
+        self.slot_area.bind("<Configure>", self.on_resize)
+        self.scrollbar = ctk.CTkScrollbar(self.list_area, command=self.on_scrollbar)
+        self.scrollbar.grid(row=0, column=1, sticky="ns", padx=4, pady=6)
         detail = ctk.CTkFrame(body)
         detail.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
         detail.grid_rowconfigure(1, weight=1)
@@ -154,11 +184,8 @@ class TrackerApp(ctk.CTk):
     def _loaded(self, rows: list[Row]) -> None:
         if any(row.progress.mode is not self.mode for row in rows):
             rows = switch_mode(rows, self.mode)
-        for widgets in self.widgets.values():
-            widgets.frame.destroy()
-        self.widgets.clear()
-        self.shown = []
         self.rows = rows
+        self.shown = []
         self.rescan_button.configure(state="normal")
         self.refresh_list()
         self._show_detail(self._row(self.selected))
@@ -175,9 +202,9 @@ class TrackerApp(ctk.CTk):
     def on_mode(self, label: str) -> None:
         self.mode = mode_from_label(label)
         self.rows = switch_mode(self.rows, self.mode)
-        for row in self.rows:
-            if row.path in self.widgets:
-                self._update_widgets(row, self.widgets[row.path])
+        by_path = {row.path: row for row in self.rows}
+        self.shown_rows = [by_path[path] for path in self.shown]
+        self.render()
         self._show_detail(self._row(self.selected))
 
     def on_search(self, _event=None) -> None:
@@ -198,58 +225,113 @@ class TrackerApp(ctk.CTk):
         rows = visible_rows(self.rows, self.filters())
         order = [row.path for row in rows]
         if order != self.shown:
-            for path in self.shown:
-                self.widgets[path].frame.grid_forget()
-            for position, row in enumerate(rows):
-                widgets = self.widgets.get(row.path) or self._create_widgets(row)
-                widgets.frame.grid(row=position, column=0, sticky="ew", padx=4, pady=2)
-            self.shown = order
+            self.top = 0
+        self.shown_rows = rows
+        self.shown = order
+        self.render()
         total = sum(1 for row in self.rows if not row.project.hidden)
         self.status.configure(text=f"{len(rows)} shown, {total} visible projects")
 
-    def _create_widgets(self, row: Row) -> RowWidgets:
-        frame = ctk.CTkFrame(self.list_frame, fg_color=UNSELECTED, corner_radius=6)
+    def on_resize(self, event) -> None:
+        capacity = max(1, event.height // ROW_PITCH)
+        while len(self.slots) < capacity:
+            self.slots.append(self._create_slot(len(self.slots)))
+        self.capacity = capacity
+        self.render()
+
+    def _create_slot(self, index: int) -> Slot:
+        frame = ctk.CTkFrame(self.slot_area, fg_color=UNSELECTED, corner_radius=6, height=ROW_HEIGHT)
+        frame.grid_propagate(False)
         frame.grid_columnconfigure(0, weight=1)
-        name = PureWindowsPath(row.path).name or row.path
-        title = ctk.CTkLabel(frame, text=name, font=ctk.CTkFont(weight="bold"), anchor="w")
+        frame.grid_rowconfigure((0, 1), weight=1)
+        title = ctk.CTkLabel(frame, text="", font=ctk.CTkFont(weight="bold"), anchor="w", height=22)
         title.grid(row=0, column=0, sticky="ew", padx=8, pady=(4, 0))
-        path = ctk.CTkLabel(frame, text=row.path, text_color=MUTED, anchor="w")
+        path = ctk.CTkLabel(frame, text="", text_color=MUTED, anchor="w", height=22)
         path.grid(row=1, column=0, sticky="ew", padx=8, pady=(0, 4))
         bar = ctk.CTkProgressBar(frame, width=180)
-        bar.grid(row=0, column=1, padx=8, pady=(8, 0))
-        percent = ctk.CTkLabel(frame, text="", width=48, anchor="e")
+        bar.grid(row=0, column=1, padx=8, pady=(4, 0))
+        percent = ctk.CTkLabel(frame, text="", width=48, anchor="e", height=22)
         percent.grid(row=0, column=2, padx=(0, 8), pady=(4, 0))
-        activity = ctk.CTkLabel(frame, text="", text_color=MUTED, anchor="e")
+        activity = ctk.CTkLabel(frame, text="", text_color=MUTED, anchor="e", height=22)
         activity.grid(row=1, column=1, columnspan=2, sticky="e", padx=8, pady=(0, 4))
-        widgets = RowWidgets(frame=frame, bar=bar, percent=percent, activity=activity)
         for widget in (frame, title, path, bar, percent, activity):
-            widget.bind("<Button-1>", lambda _event, key=row.path: self.select(key))
-        self._update_widgets(row, widgets)
-        if row.path == self.selected:
-            frame.configure(fg_color=SELECTED)
-        self.widgets[row.path] = widgets
-        return widgets
+            widget.bind("<Button-1>", lambda _event, slot=index: self.on_slot_click(slot))
+        frame.grid(row=index, column=0, sticky="ew", pady=ROW_PAD)
+        return Slot(frame=frame, title=title, path=path, bar=bar, percent=percent, activity=activity)
 
-    def _update_widgets(self, row: Row, widgets: RowWidgets) -> None:
-        ratio = row.progress.ratio
-        widgets.bar.set(0 if ratio is None else ratio)
-        widgets.percent.configure(text=percent_text(row.progress))
-        activity = format_activity(row.progress.activity)
-        if row.project.hidden:
-            activity = f"hidden: {row.project.hidden_reason}, {activity}"
-        widgets.activity.configure(text=f"{row.progress.source}, {activity}")
+    def _fill(self, slot: Slot, row: Row) -> None:
+        state = (
+            row.path,
+            row_name(row),
+            row.progress.ratio,
+            percent_text(row.progress),
+            row_activity(row),
+            row.path == self.selected,
+        )
+        if state == slot.state:
+            return
+        previous = slot.state
+        _, name, ratio, percent, activity, selected = state
+        if previous is None or previous[1] != name:
+            slot.title.configure(text=name)
+        if previous is None or previous[0] != row.path:
+            slot.path.configure(text=row.path)
+        if previous is None or previous[2] != ratio:
+            slot.bar.set(0 if ratio is None else ratio)
+        if previous is None or previous[3] != percent:
+            slot.percent.configure(text=percent)
+        if previous is None or previous[4] != activity:
+            slot.activity.configure(text=activity)
+        if previous is None or previous[5] != selected:
+            slot.frame.configure(fg_color=SELECTED if selected else UNSELECTED)
+        slot.state = state
+
+    def render(self) -> None:
+        count = len(self.shown_rows)
+        self.top = max(0, min(self.top, count - self.capacity))
+        for index, slot in enumerate(self.slots):
+            position = self.top + index
+            if index < self.capacity and position < count:
+                self._fill(slot, self.shown_rows[position])
+                slot.frame.grid()
+            else:
+                slot.frame.grid_remove()
+        if count == 0 or self.capacity == 0:
+            self.scrollbar.set(0.0, 1.0)
+        else:
+            self.scrollbar.set(self.top / count, min(1.0, (self.top + self.capacity) / count))
+
+    def scroll_to(self, top: int) -> None:
+        if top != self.top:
+            self.top = top
+            self.render()
+
+    def on_scrollbar(self, action: str, amount: str, unit: str | None = None) -> None:
+        if action == "moveto":
+            self.scroll_to(round(float(amount) * len(self.shown_rows)))
+        elif action == "scroll":
+            step = self.capacity if unit == "pages" else 1
+            self.scroll_to(self.top + int(amount) * step)
+
+    def on_wheel(self, event) -> None:
+        widget = self.winfo_containing(event.x_root, event.y_root)
+        if widget is None or not str(widget).startswith(str(self.list_area)):
+            return
+        direction = -1 if event.delta > 0 else 1
+        notches = max(1, abs(event.delta) // WHEEL_NOTCH)
+        self.scroll_to(self.top + direction * notches * WHEEL_ROWS)
+
+    def on_slot_click(self, index: int) -> None:
+        position = self.top + index
+        if position < len(self.shown_rows):
+            self.select(self.shown_rows[position].path)
 
     def _row(self, path: str | None) -> Row | None:
         return next((row for row in self.rows if row.path == path), None)
 
     def select(self, path: str) -> None:
-        previous = self.widgets.get(self.selected) if self.selected else None
-        if previous is not None:
-            previous.frame.configure(fg_color=UNSELECTED)
         self.selected = path
-        current = self.widgets.get(path)
-        if current is not None:
-            current.frame.configure(fg_color=SELECTED)
+        self.render()
         self._show_detail(self._row(path))
 
     def _show_detail(self, row: Row | None) -> None:
@@ -257,7 +339,7 @@ class TrackerApp(ctk.CTk):
             self.detail_title.configure(text="Select a project")
             self.sheet.set_sheet_data([])
             return
-        self.detail_title.configure(text=PureWindowsPath(row.path).name or row.path)
+        self.detail_title.configure(text=row_name(row))
         self.sheet.set_sheet_data(detail_rows(row))
         self.sheet.headers(DETAIL_HEADERS)
         self.sheet.set_all_column_widths()
