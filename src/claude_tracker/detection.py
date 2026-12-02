@@ -44,6 +44,26 @@ CWD_PATTERN = re.compile(r'"cwd"\s*:\s*("(?:[^"\\]|\\.)*")')
 
 WSL_PREFIXES = ("\\\\wsl.localhost\\", "\\\\wsl$\\")
 
+PACKAGE_CACHE_DIR_NAMES = frozenset(
+    name.casefold()
+    for name in (
+        "AppData",
+        "vendor",
+        "site-packages",
+        ".bun",
+        ".cargo",
+        ".rustup",
+        ".npm",
+        ".pnpm-store",
+        ".vscode",
+        ".vscode-oss",
+        ".cursor",
+    )
+)
+CACHEDIR_TAG_NAME = "CACHEDIR.TAG"
+CACHEDIR_TAG_SIGNATURE = b"Signature: 8a477f597d28d172789f06886806bc55"
+GO_MODULE_VERSION = re.compile(r"@v\d")
+
 
 @dataclass
 class Project:
@@ -268,6 +288,26 @@ def _is_under(key: str, base: str) -> bool:
     return key == base or key.startswith(base.rstrip("\\") + "\\")
 
 
+def _has_cachedir_tag(directory: Path) -> bool:
+    tag = directory / CACHEDIR_TAG_NAME
+    try:
+        if not tag.is_file():
+            return False
+        with tag.open("rb") as handle:
+            return handle.read(len(CACHEDIR_TAG_SIGNATURE)) == CACHEDIR_TAG_SIGNATURE
+    except OSError:
+        return False
+
+
+def _is_package_cache(path: str, parts: list[str]) -> bool:
+    if any(part in PACKAGE_CACHE_DIR_NAMES for part in parts):
+        return True
+    if any(GO_MODULE_VERSION.search(part) for part in parts):
+        return True
+    directory = Path(path)
+    return any(_has_cachedir_tag(candidate) for candidate in (directory, *directory.parents))
+
+
 def hidden_reason(path: str, context: HideContext) -> str | None:
     key = path_key(path)
     if key.startswith(WSL_PREFIXES):
@@ -281,8 +321,11 @@ def hidden_reason(path: str, context: HideContext) -> str | None:
         return "home"
     if any(_is_under(key, temp) for temp in context.temp_dirs):
         return "temp"
-    if "scratchpad" in _parts(key):
+    parts = _parts(key)
+    if "scratchpad" in parts:
         return "scratchpad"
+    if _is_package_cache(path, parts):
+        return "package-cache"
     return None
 
 

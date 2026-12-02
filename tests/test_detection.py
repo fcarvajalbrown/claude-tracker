@@ -227,3 +227,41 @@ def test_detect_end_to_end(tmp_path: Path, context: HideContext):
     lines = list(detection.summarise(projects))
     assert lines[0] == "visible: 4"
     assert lines[1] == "hidden: 1"
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ("u", "AppData", "Roaming", "tool"),
+        ("repo", "vendor", "lib"),
+        ("py", "Lib", "site-packages", "pkg"),
+        ("u", ".bun", "install", "pkg"),
+        ("u", ".cargo", "registry", "crate"),
+        ("u", ".vscode-oss", "extensions", "ext"),
+        ("u", "go", "pkg", "mod", "example.com", "mod@v1.2.3"),
+    ],
+)
+def test_package_cache_by_folder_name(tmp_path: Path, context: HideContext, parts):
+    target = make_dir(tmp_path, *parts)
+    assert hidden_reason(str(target), context) == "package-cache"
+
+
+def test_package_cache_by_cachedir_tag(tmp_path: Path, context: HideContext):
+    cache = make_dir(tmp_path, "build-output")
+    (cache / "CACHEDIR.TAG").write_bytes(
+        b"Signature: 8a477f597d28d172789f06886806bc55\n# cache\n"
+    )
+    nested = make_dir(cache, "deep", "pkg")
+    assert hidden_reason(str(cache), context) == "package-cache"
+    assert hidden_reason(str(nested), context) == "package-cache"
+
+
+def test_cachedir_tag_without_signature_is_ignored(tmp_path: Path, context: HideContext):
+    folder = make_dir(tmp_path, "notcache")
+    (folder / "CACHEDIR.TAG").write_text("hello", encoding="utf-8")
+    assert hidden_reason(str(folder), context) is None
+
+
+def test_at_sign_without_version_is_not_cache(tmp_path: Path, context: HideContext):
+    folder = make_dir(tmp_path, "team@home", "project")
+    assert hidden_reason(str(folder), context) is None
