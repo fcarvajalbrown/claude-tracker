@@ -56,10 +56,24 @@ this display runs at 100% and DPI scaling changes nothing on this machine.
 | of which `render()` on the main thread | 0.320 s | 0.323 s |
 | Total to list shown | 23.007 s | 6.625 s |
 
-The load runs `detect()` and scoring on a worker thread, so its wall time is the headless
-scoring cost (5.9 s warm), plus first render. Run 2 matches that. The 22 s of run 1 is
-unexplained by one pair: the main-thread parts are the same in both, so it is either a cold git or
-file cache on the first window run or DPI-related, and needs the same pair rerun in reverse order.
+Rerun in reverse order:
+
+| Phase | DPI unaware (run 3) | DPI aware (run 4) |
+| --- | --- | --- |
+| Window build (`TrackerApp()`) | 0.191 s | 0.222 s |
+| First paint, empty window | 0.252 s | 0.344 s |
+| Load until list shown | 7.356 s | 6.671 s |
+| of which `render()` on the main thread | 0.263 s | 0.401 s |
+| Total to list shown | 7.799 s | 7.237 s |
+
+- DPI awareness is ruled out as a startup cause. Run first, the DPI-aware mode took 22 s, and run
+  second it took 6.7 s. The 22 s was a cold first run: the headless cold run showed the same
+  pattern (21 s against 5.9 s warm).
+- Warm startup from source is 7.2-7.8 s, which is the reported "about 8 s". It adds up as window
+  build plus first paint (0.4-0.6 s), the worker's `detect()` and scoring (5.9 s headless, 5.0 s
+  of it `git_activity`), first `render()` (0.3-0.4 s) and up to 100 ms of poll latency. For run 4
+  that sums to 7.0 s against a measured 7.2 s, within 10%.
+- Scoring, through its per-repo `git` subprocesses, is the startup bottleneck, not rendering.
 
 ### List changes
 
