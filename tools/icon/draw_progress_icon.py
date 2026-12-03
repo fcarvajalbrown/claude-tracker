@@ -139,7 +139,7 @@ def render(variant: Variant, size: int) -> Image.Image:
 def write_ico(variant: Variant, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     images = [render(variant, size) for size in ICO_SIZES]
-    images[-1].save(out, format="ICO", sizes=[(size, size) for size in ICO_SIZES], append_images=images[:-1])
+    images[-1].save(out, format="ICO", sizes=[(size, size) for size in ICO_SIZES], append_images=images[:-1], bitmap_format="bmp")
 
 
 def write_preview(names: list[str], out: Path) -> None:
