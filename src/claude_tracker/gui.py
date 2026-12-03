@@ -12,13 +12,16 @@ from claude_tracker.detection import detect
 from claude_tracker.model import (
     ALL_DRIVES,
     MODE_LABELS,
+    SORT_LABELS,
     Filters,
     Row,
+    Sort,
     build_row,
     detail_rows,
     drives,
     mode_from_label,
     percent_text,
+    sort_from_label,
     switch_mode,
     visible_rows,
 )
@@ -74,6 +77,7 @@ class TrackerApp(ctk.CTk):
         self.top = 0
         self.selected: str | None = None
         self.mode = Mode.FALLBACK
+        self.sort = Sort.ACTIVITY
         self.results: queue.Queue = queue.Queue()
         self.search_job: str | None = None
         self._build_top_bar()
@@ -89,6 +93,12 @@ class TrackerApp(ctk.CTk):
             bar, values=list(MODE_LABELS.values()), command=self.on_mode, width=130
         )
         self.mode_menu.pack(side="left", padx=4, pady=8)
+        ctk.CTkLabel(bar, text="Sort by").pack(side="left", padx=(14, 4))
+        self.sort_menu = ctk.CTkOptionMenu(
+            bar, values=list(SORT_LABELS.values()), command=self.on_sort, width=140
+        )
+        self.sort_menu.set(SORT_LABELS[self.sort])
+        self.sort_menu.pack(side="left", padx=4)
         ctk.CTkLabel(bar, text="Drive").pack(side="left", padx=(14, 4))
         self.drive_menu = ctk.CTkOptionMenu(
             bar, values=[ALL_DRIVES], command=lambda _: self.refresh_list(), width=120
@@ -202,10 +212,17 @@ class TrackerApp(ctk.CTk):
     def on_mode(self, label: str) -> None:
         self.mode = mode_from_label(label)
         self.rows = switch_mode(self.rows, self.mode)
-        by_path = {row.path: row for row in self.rows}
-        self.shown_rows = [by_path[path] for path in self.shown]
-        self.render()
+        if self.sort is Sort.PERCENT:
+            self.refresh_list()
+        else:
+            by_path = {row.path: row for row in self.rows}
+            self.shown_rows = [by_path[path] for path in self.shown]
+            self.render()
         self._show_detail(self._row(self.selected))
+
+    def on_sort(self, label: str) -> None:
+        self.sort = sort_from_label(label)
+        self.refresh_list()
 
     def on_search(self, _event=None) -> None:
         if self.search_job is not None:
@@ -222,7 +239,7 @@ class TrackerApp(ctk.CTk):
     def refresh_list(self) -> None:
         self.search_job = None
         self._refresh_drives()
-        rows = visible_rows(self.rows, self.filters())
+        rows = visible_rows(self.rows, self.filters(), self.sort)
         order = [row.path for row in rows]
         if order != self.shown:
             self.top = 0

@@ -5,11 +5,13 @@ from claude_tracker.model import (
     ALL_DRIVES,
     Filters,
     Row,
+    Sort,
     build_row,
     detail_rows,
     drive_of,
     drives,
     mode_from_label,
+    sort_from_label,
     switch_mode,
     visible_rows,
 )
@@ -22,11 +24,12 @@ def make_row(
     hidden_reason: str | None = None,
     has_roadmap: bool = False,
     has_claude_md: bool = False,
+    ratio: float | None = None,
 ) -> Row:
     progress = Progress(
         path=path,
         mode=Mode.FALLBACK,
-        ratio=None,
+        ratio=ratio,
         source="unknown",
         roadmap=RoadmapScore(file="ROADMAP.md", level=None) if has_roadmap else None,
         version=None,
@@ -76,6 +79,62 @@ def test_order_is_most_recent_commit_first_then_no_git_by_path():
         make_row("C:\\new", last_commit=200.0),
     ]
     assert paths(visible_rows(rows, Filters())) == ["C:\\new", "C:\\old", "C:\\a", "C:\\b"]
+
+
+def test_default_sort_is_activity():
+    rows = [make_row("C:\\a"), make_row("C:\\b", last_commit=1.0)]
+    assert paths(visible_rows(rows, Filters())) == paths(visible_rows(rows, Filters(), Sort.ACTIVITY))
+    assert paths(visible_rows(rows, Filters())) == ["C:\\b", "C:\\a"]
+
+
+def test_percent_sort_is_highest_first_then_unknown_ties_by_path():
+    rows = [
+        make_row("C:\\unknown"),
+        make_row("C:\\low", ratio=0.1),
+        make_row("C:\\Tie-b", ratio=0.8),
+        make_row("C:\\full", ratio=1.0),
+        make_row("C:\\tie-a", ratio=0.8),
+        make_row("C:\\also-unknown"),
+    ]
+    assert paths(visible_rows(rows, Filters(), Sort.PERCENT)) == [
+        "C:\\full",
+        "C:\\tie-a",
+        "C:\\Tie-b",
+        "C:\\low",
+        "C:\\also-unknown",
+        "C:\\unknown",
+    ]
+
+
+def test_path_sort_is_a_to_z_ignoring_case():
+    rows = [
+        make_row("D:\\beta", last_commit=5.0),
+        make_row("C:\\Zeta"),
+        make_row("C:\\alpha", ratio=0.5),
+        make_row("c:\\Mid"),
+    ]
+    assert paths(visible_rows(rows, Filters(), Sort.PATH)) == [
+        "C:\\alpha",
+        "c:\\Mid",
+        "C:\\Zeta",
+        "D:\\beta",
+    ]
+
+
+def test_activity_ties_break_on_path():
+    rows = [make_row("C:\\b", last_commit=7.0), make_row("C:\\A", last_commit=7.0)]
+    assert paths(visible_rows(rows, Filters(), Sort.ACTIVITY)) == ["C:\\A", "C:\\b"]
+
+
+def test_sort_filters_still_apply():
+    rows = [make_row("C:\\a", ratio=0.2), make_row("D:\\b", ratio=0.9)]
+    assert paths(visible_rows(rows, Filters(drive="C:"), Sort.PERCENT)) == ["C:\\a"]
+
+
+def test_sort_labels_round_trip():
+    assert sort_from_label("Recent activity") is Sort.ACTIVITY
+    assert sort_from_label("Percentage") is Sort.PERCENT
+    assert sort_from_label("Path") is Sort.PATH
 
 
 def test_mode_labels_round_trip():

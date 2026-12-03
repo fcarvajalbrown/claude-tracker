@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, replace
+from enum import Enum
 from pathlib import Path, PureWindowsPath
 from typing import Iterable
 
@@ -15,6 +16,19 @@ MODE_LABELS = {
     Mode.VERSION: "Version only",
 }
 CLAUDE_MD = "CLAUDE.md"
+
+
+class Sort(Enum):
+    ACTIVITY = "activity"
+    PERCENT = "percent"
+    PATH = "path"
+
+
+SORT_LABELS = {
+    Sort.ACTIVITY: "Recent activity",
+    Sort.PERCENT: "Percentage",
+    Sort.PATH: "Path",
+}
 
 
 @dataclass(frozen=True)
@@ -47,6 +61,13 @@ class Filters:
 
 def drive_of(path: str) -> str:
     return PureWindowsPath(path).drive.upper() or path
+
+
+def sort_from_label(label: str) -> Sort:
+    for sort, text in SORT_LABELS.items():
+        if text == label:
+            return sort
+    raise ValueError(label)
 
 
 def mode_from_label(label: str) -> Mode:
@@ -91,8 +112,24 @@ def activity_key(row: Row) -> tuple[float, str]:
     return (-last if last is not None else float("inf"), row.path.casefold())
 
 
-def visible_rows(rows: Iterable[Row], filters: Filters) -> list[Row]:
-    return sorted((row for row in rows if matches(row, filters)), key=activity_key)
+def percent_key(row: Row) -> tuple[float, str]:
+    percent = row.progress.percent
+    return (-percent if percent is not None else float("inf"), row.path.casefold())
+
+
+def path_key(row: Row) -> str:
+    return row.path.casefold()
+
+
+SORT_KEYS = {
+    Sort.ACTIVITY: activity_key,
+    Sort.PERCENT: percent_key,
+    Sort.PATH: path_key,
+}
+
+
+def visible_rows(rows: Iterable[Row], filters: Filters, sort: Sort = Sort.ACTIVITY) -> list[Row]:
+    return sorted((row for row in rows if matches(row, filters)), key=SORT_KEYS[sort])
 
 
 def percent_text(progress: Progress) -> str:
