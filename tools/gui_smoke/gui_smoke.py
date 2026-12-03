@@ -11,12 +11,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import customtkinter as ctk
 
+from claude_tracker import gui
 from claude_tracker.gui import TrackerApp
 from claude_tracker.model import MODE_LABELS
 
 LOAD_TIMEOUT_SECONDS = 120
 PROFILE_LINES = 25
 PROFILER: cProfile.Profile | None = None
+SPENT: dict[str, float] = {"model": 0.0, "render": 0.0}
+
+
+def counted(key: str, function):
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        try:
+            return function(*args, **kwargs)
+        finally:
+            SPENT[key] += time.perf_counter() - start
+
+    return wrapper
+
+
+def instrument() -> None:
+    for name in ("visible_rows", "switch_mode", "drives"):
+        setattr(gui, name, counted("model", getattr(gui, name)))
+    TrackerApp.render = counted("render", TrackerApp.render)
 
 
 def pump(app: TrackerApp, seconds: float = 0.05) -> None:
@@ -26,15 +45,24 @@ def pump(app: TrackerApp, seconds: float = 0.05) -> None:
 
 
 def timed(label: str, app: TrackerApp, action) -> None:
+    SPENT["model"] = SPENT["render"] = 0.0
     start = time.perf_counter()
     if PROFILER is not None:
         PROFILER.enable()
     action()
+    handler = time.perf_counter()
+    app.update_idletasks()
+    idle = time.perf_counter()
     app.update()
     if PROFILER is not None:
         PROFILER.disable()
-    elapsed = time.perf_counter() - start
-    print(f"{elapsed:6.2f}s  {label}: {app.status.cget('text')}, rows shown {len(app.shown)}")
+    end = time.perf_counter()
+    print(
+        f"{end - start:6.3f}s  {label}: model {SPENT['model']:.3f}s, render {SPENT['render']:.3f}s, "
+        f"handler other {handler - start - SPENT['model'] - SPENT['render']:.3f}s, "
+        f"idle redraw {idle - handler:.3f}s, events {end - idle:.3f}s; "
+        f"{app.status.cget('text')}, rows shown {len(app.shown)}"
+    )
 
 
 def wait_for_load(app: TrackerApp) -> float:
@@ -50,10 +78,31 @@ def toggle(widget) -> None:
     widget.toggle()
 
 
-def run() -> int:
+def run(dpi_aware: bool, scaling: float | None) -> int:
+    process_start = time.perf_counter()
+    if not dpi_aware:
+        ctk.deactivate_automatic_dpi_awareness()
+    if scaling is not None:
+        ctk.set_widget_scaling(scaling)
+        ctk.set_window_scaling(scaling)
     ctk.set_appearance_mode("system")
+    instrument()
+    start = time.perf_counter()
     app = TrackerApp()
-    print(f"{wait_for_load(app):6.2f}s  initial load: {app.status.cget('text')}")
+    built = time.perf_counter()
+    app.update()
+    painted = time.perf_counter()
+    SPENT["model"] = SPENT["render"] = 0.0
+    load = wait_for_load(app)
+    print(f"dpi aware {dpi_aware}, scaling factor {ctk.ScalingTracker.get_widget_scaling(app):.2f}")
+    print(f"{start - process_start:6.3f}s  before window")
+    print(f"{built - start:6.3f}s  window build (TrackerApp())")
+    print(f"{painted - built:6.3f}s  first paint (empty window)")
+    print(
+        f"{load:6.3f}s  load until list shown: model {SPENT['model']:.3f}s, "
+        f"render {SPENT['render']:.3f}s; {app.status.cget('text')}"
+    )
+    print(f"{time.perf_counter() - process_start:6.3f}s  total to list shown")
     for label in list(MODE_LABELS.values())[1:] + [MODE_LABELS[next(iter(MODE_LABELS))]]:
         timed(f"mode {label}", app, lambda label=label: (app.mode_menu.set(label), app.on_mode(label)))
     timed("has ROADMAP on", app, lambda: toggle(app.roadmap_check))
@@ -87,10 +136,14 @@ def main(argv: list[str] | None = None) -> int:
         description="Open the tracker window, drive every control once, print timings, close it."
     )
     parser.add_argument("--profile", action="store_true", help="print a cProfile of the control steps")
+    parser.add_argument(
+        "--no-dpi-awareness", action="store_true", help="turn off CustomTkinter automatic DPI awareness"
+    )
+    parser.add_argument("--scaling", type=float, help="force widget and window scaling to this factor")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     PROFILER = cProfile.Profile() if args.profile else None
-    result = run()
+    result = run(not args.no_dpi_awareness, args.scaling)
     if PROFILER is not None:
         pstats.Stats(PROFILER, stream=sys.stdout).sort_stats("cumulative").print_stats(PROFILE_LINES)
     return result
