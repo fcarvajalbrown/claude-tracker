@@ -23,3 +23,7 @@ Finished items move here from `ROADMAP.md`.
   clean venv and copies it to the Desktop known folder; `.githooks/post-commit` runs it when a commit
   touches `CHANGELOG.md`, enabled per clone in `.git/config`; shown firing on the first `CHANGELOG.md`
   commit and skipping another; Desktop exe confirmed listing projects by Felipe.
+- Item 5, public release: `README.md` (what it does, running the exe, building from source, the
+  `git config core.hooksPath .githooks` line), MIT `LICENSE` detected by GitHub, a 108-character
+  description and 8 topics each with a populated topic page; personal-data grep of tracked files
+  clean; 95 tests green.
