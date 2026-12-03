@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Items 1-6 Done. Next open items: 7 (Sort by), 8 (load time and glitches).
+- Items 1-7 Done. Next open item: 8 (load time and glitches).
 - Drive scan cache lives at `%LOCALAPPDATA%\claude-tracker\drive-scan.json`; `--rescan` rebuilds it.
 - CLIs need `PYTHONPATH=src` until the package is installed.
 - `python tools/gui_smoke/gui_smoke.py [--profile]` opens a window for about 15 s; ask before running it.

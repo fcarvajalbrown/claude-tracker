@@ -27,3 +27,7 @@ Finished items move here from `ROADMAP.md`.
   `git config core.hooksPath .githooks` line), MIT `LICENSE` detected by GitHub, a 108-character
   description and 8 topics each with a populated topic page; personal-data grep of tracked files
   clean; 95 tests green.
+- Item 7, Sort by: top-bar menu with Recent activity (default), Percentage (highest first, unknown
+  last) and Path (A-Z, ignoring case), ties on path; `model.Sort` and `visible_rows(..., sort)`;
+  selection kept across sort and filter changes; a mode change re-sorts under Percentage; 101 tests
+  green.
