@@ -21,3 +21,5 @@ in and shows how far along each project is, shipped as one portable exe.
   Desktop by a repo-level post-commit hook whenever `CHANGELOG.md` changes.
 - Sort by menu in the top bar: recent git activity (default), percentage (highest first, unknown
   last) or path (A-Z, ignoring case).
+- App icon for the exe and the window title bar: three progress bars on a navy plate, drawn by
+  `tools/icon/draw_progress_icon.py`.
