@@ -11,11 +11,17 @@ dependencies = [
     "tksheet==7.6.0",
 ]
 
+[project.optional-dependencies]
+icon = ["pillow==13.0.0"]
+
 [project.gui-scripts]
 claude-tracker = "claude_tracker.gui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+claude_tracker = ["assets/*.ico"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
