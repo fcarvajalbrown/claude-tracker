@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python tools/build/build.py --if-changelog
