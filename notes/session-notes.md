@@ -10,6 +10,7 @@
 
 ## Open flags
 
+- `.githooks/post-commit` runs `python`; when `.build-venv` is first on PATH, the build tries to delete its own running `python.exe` and fails (WinError 5). Workaround: run `tools/build/build.py` with the system Python.
 - Backup mirrors of CLAUDE.md files show as visible scan-only projects; no rule matches them.
 - Long `ROADMAP-HISTORY.md` files outweigh open items (one project reads 98% from 116 history bullets against 6 open rows).
 - Status tables whose column is not headed `Status` are not read.
