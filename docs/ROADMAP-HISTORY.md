@@ -31,3 +31,8 @@ Finished items move here from `ROADMAP.md`.
   last) and Path (A-Z, ignoring case), ties on path; `model.Sort` and `visible_rows(..., sort)`;
   selection kept across sort and filter changes; a mode change re-sorts under Percentage; 101 tests
   green.
+- Item 8, load time and glitches: startup is scoring, not rendering. `git_activity` is 5.0 s of a
+  7.2 s warm source startup; window build, first paint and first render about 1 s; exe unpack
+  0.6-0.9 s. DPI ruled out. List changes 30-230 ms, mostly `render()`; model 1-2 ms. Glitch not
+  seen by Felipe, so no cause named; exe list-shown time derived, not measured. Findings in
+  `docs/research/load-time.md`; fix is item 9.
