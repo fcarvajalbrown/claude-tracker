@@ -99,3 +99,8 @@ gave the same numbers within a few ms; DPI-aware values shown.
   costs 2-3 ms, because `_fill` skips unchanged slots.
 - That render cost is on the rendering side (CustomTkinter canvas redraws), not DPI: the DPI-on
   and DPI-off timings match.
+
+## Glitch
+
+Not reproduced: Felipe sees no glitch in the current build. The only measured redraw cost is
+`render()` at 30-170 ms per list change, which is CustomTkinter canvas redraws (see List changes).
