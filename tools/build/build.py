@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import os
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,7 @@ VENV_DIR = REPO / ".build-venv"
 WORK_DIR = REPO / "build"
 DIST_DIR = REPO / "dist"
 EXE_NAME = "ClaudeTracker"
+ICON = REPO / "src" / "claude_tracker" / "assets" / f"{EXE_NAME}.ico"
 PYINSTALLER = "pyinstaller==6.22.3"
 FOLDERID_DESKTOP = "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}"
 
@@ -93,6 +95,8 @@ def build_exe(python: Path) -> Path:
             "--noconfirm", "--clean", "--onefile", "--windowed",
             "--name", EXE_NAME,
             "--collect-data", "customtkinter",
+            "--icon", str(ICON),
+            "--add-data", f"{ICON}{os.pathsep}claude_tracker/assets",
             "--paths", str(REPO / "src"),
             "--workpath", str(WORK_DIR),
             "--distpath", str(DIST_DIR),

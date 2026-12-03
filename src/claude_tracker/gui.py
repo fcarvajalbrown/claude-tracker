@@ -3,7 +3,7 @@ from __future__ import annotations
 import queue
 import threading
 from dataclasses import dataclass
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
 
 import customtkinter as ctk
 from tksheet import Sheet
@@ -39,6 +39,8 @@ ROW_PAD = 2
 ROW_PITCH = ROW_HEIGHT + 2 * ROW_PAD
 WHEEL_NOTCH = 120
 WHEEL_ROWS = 2
+ICON = Path(__file__).resolve().parent / "assets" / "ClaudeTracker.ico"
+ICON_DELAY_MS = 250
 
 
 @dataclass
@@ -83,6 +85,8 @@ class TrackerApp(ctk.CTk):
         self._build_top_bar()
         self._build_body()
         self.bind_all("<MouseWheel>", self.on_wheel)
+        if ICON.is_file():
+            self.after(ICON_DELAY_MS, lambda: self.iconbitmap(str(ICON)))
         self.load(rescan=False)
 
     def _build_top_bar(self) -> None:
