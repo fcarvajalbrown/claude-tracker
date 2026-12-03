@@ -19,3 +19,7 @@ Finished items move here from `ROADMAP.md`.
 - Item 3, GUI: `src/claude_tracker/gui.py` (CustomTkinter window with a virtualized project list,
   bar and percentage, mode dropdown, filters, Show hidden, Rescan, tksheet detail view naming the
   source file) over `src/claude_tracker/model.py`; confirmed on screen by Felipe.
+- Item 4, portable build: `tools/build/build.py` builds a onefile `ClaudeTracker.exe` from a
+  clean venv and copies it to the Desktop known folder; `.githooks/post-commit` runs it when a commit
+  touches `CHANGELOG.md`, enabled per clone in `.git/config`; shown firing on the first `CHANGELOG.md`
+  commit and skipping another; Desktop exe confirmed listing projects by Felipe.
