@@ -19,3 +19,5 @@ in and shows how far along each project is, shipped as one portable exe.
   and a detail view naming the source file.
 - Portable single-file `ClaudeTracker.exe` built by `tools/build/build.py` and copied to the
   Desktop by a repo-level post-commit hook whenever `CHANGELOG.md` changes.
+- Sort by menu in the top bar: recent git activity (default), percentage (highest first, unknown
+  last) or path (A-Z, ignoring case).
