@@ -2,10 +2,10 @@
 
 ## Current state
 
-- Items 1-7 Done. Next open item: 8 (load time and glitches).
+- Items 1-8 Done. Next open item: 9 (parallel `git_activity`). Load-time findings: `docs/research/load-time.md`.
 - Drive scan cache lives at `%LOCALAPPDATA%\claude-tracker\drive-scan.json`; `--rescan` rebuilds it.
 - CLIs need `PYTHONPATH=src` until the package is installed.
-- `python tools/gui_smoke/gui_smoke.py [--profile]` opens a window for about 15 s; ask before running it.
+- `python tools/gui_smoke/gui_smoke.py [--profile] [--no-dpi-awareness]` opens a window for about 15 s; ask before running it. `tools/startup_profile/startup_profile.py` is headless.
 - `.githooks/post-commit` builds `ClaudeTracker.exe` to the Desktop on any commit touching `CHANGELOG.md` (about 1 min); each clone enables it with `git config core.hooksPath .githooks`.
 
 ## Open flags
