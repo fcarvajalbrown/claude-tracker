@@ -15,3 +15,4 @@
 - Status tables whose column is not headed `Status` are not read.
 - Detail view has no per-phase breakdown or Claude usage, both of which the PRD lists.
 - LICENSE for the public repo undecided (item 5).
+- Plain bullets under an `## Open items` heading are not read as items: a ROADMAP with only such bullets plus a history file scores 100% (seen on a real repo with blocked open bullets).
