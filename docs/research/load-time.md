@@ -104,3 +104,29 @@ gave the same numbers within a few ms; DPI-aware values shown.
 
 Not reproduced: Felipe sees no glitch in the current build. The only measured redraw cost is
 `render()` at 30-170 ms per list change, which is CustomTkinter canvas redraws (see List changes).
+
+## Portable exe launch
+
+Measured with `python tools/exe_launch_timing/exe_launch_timing.py` (3 launches of the Desktop
+`ClaudeTracker.exe`, each closed after 8 s). The bootloader time is the gap between the onefile
+bootloader process starting and its Python child starting, which is the unpack to a temp folder.
+
+| Run | Bootloader to Python child (unpack) | Launch to window visible |
+| --- | --- | --- |
+| 1 | 0.872 s | 1.335 s |
+| 2 | 0.800 s | 1.341 s |
+| 3 | 0.622 s | 0.989 s |
+
+- The onefile unpack adds 0.6-0.9 s before any app code runs; the window is up 1.0-1.3 s after
+  launch, against 0.4-0.6 s from source.
+- The list-shown time for the exe is derived, not measured (the tool cannot read the status label
+  from outside): window visible plus the 6.7-7.4 s warm load from source gives about 8-8.5 s.
+
+## Conclusion
+
+- Startup is scoring, not rendering: `git_activity` (two `git` subprocesses for each of 94 repos)
+  is 5.0 s of a 7.2 s warm source startup. Rendering (window build, first paint, first render)
+  is about 1 s, and the exe unpack adds 0.6-0.9 s.
+- DPI awareness is ruled out (scaling factor 1.00, timings equal on and off).
+- List changes cost 30-230 ms, 75-80% of it in `render()` reconfiguring CustomTkinter widgets;
+  model work is 1-2 ms. No glitch was seen, so no glitch cause was found.
