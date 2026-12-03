@@ -16,3 +16,6 @@ Finished items move here from `ROADMAP.md`.
   version-only modes over ROADMAP leaf items (checkboxes, `Status` table column, `Status:` lines
   only when neither exists), top-level `ROADMAP-HISTORY.md` items as done, version 0.x.y as
   minor/10 + patch/100 capped at 99%, and git activity beside the number; 51 tests.
+- Item 3, GUI: `src/claude_tracker/gui.py` (CustomTkinter window with a virtualized project list,
+  bar and percentage, mode dropdown, filters, Show hidden, Rescan, tksheet detail view naming the
+  source file) over `src/claude_tracker/model.py`; confirmed on screen by Felipe.
